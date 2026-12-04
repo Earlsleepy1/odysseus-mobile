@@ -2708,7 +2708,7 @@ def setup_email_routes():
                 if os.path.commonpath([base_real, target_real]) != base_real:
                     raise HTTPException(status_code=400, detail="Invalid file path")
                 return FileResponse(
-                    path=str(target_real),
+                    path=target_real,
                     media_type=ct,
                     headers={"Content-Disposition": f'inline; filename="{filepath.name}"'},
                 )

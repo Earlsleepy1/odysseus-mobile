@@ -950,10 +950,10 @@ def _extract_attachment_to_disk(msg, index, target_dir):
             base_real = os.path.realpath(target_dir)
             target_real = os.path.realpath(filepath)
             if os.path.commonpath([base_real, target_real]) != base_real:
-                raise ValueError("Invalid file path")
+                raise Exception("Invalid file path")
             with open(target_real, "wb") as f:
                 f.write(payload)
-            return target_real
+            return filepath
         idx += 1
     return None
 

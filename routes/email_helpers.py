@@ -1483,15 +1483,15 @@ def _extract_attachment_to_disk(msg, index, target_dir):
                 return None
             target_dir.mkdir(parents=True, exist_ok=True)
             filepath = target_dir / safe_name
-            base_dir_resolved = target_dir.resolve()
-            filepath_resolved = filepath.resolve()
+            base_real = target_dir.resolve()
+            filepath_real = filepath.resolve()
             try:
-                filepath_resolved.relative_to(base_dir_resolved)
+                filepath_real.relative_to(base_real)
             except ValueError:
                 raise Exception("Invalid file path")
-            with open(filepath_resolved, "wb") as f:
+            with open(filepath_real, "wb") as f:
                 f.write(payload)
-            return filepath_resolved
+            return filepath
         idx += 1
     return None
 

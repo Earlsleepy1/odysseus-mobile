@@ -10,7 +10,6 @@ Includes a task registry so research survives page refreshes and can be cancelle
 import asyncio
 import json
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Optional, Dict
@@ -217,10 +216,11 @@ class ResearchHandler:
                 sources = self._extract_sources(researcher.findings)
             entry["sources"] = sources
 
-            path = RESEARCH_DATA_DIR / f"{session_id}.json"
-            base_real = os.path.realpath(RESEARCH_DATA_DIR)
-            target_real = os.path.realpath(path)
-            if os.path.commonpath([base_real, target_real]) != base_real:
+            base_dir = RESEARCH_DATA_DIR.resolve()
+            path = (base_dir / f"{session_id}.json").resolve()
+            try:
+                path.relative_to(base_dir)
+            except ValueError:
                 raise Exception("Invalid file path")
             data = {
                 "query": entry["query"],
@@ -230,8 +230,8 @@ class ResearchHandler:
                 "started_at": entry["started_at"],
                 "completed_at": time.time(),
             }
-            Path(target_real).write_text(json.dumps(data), encoding="utf-8")
-            logger.info(f"Research result saved to {target_real}")
+            path.write_text(json.dumps(data), encoding="utf-8")
+            logger.info(f"Research result saved to {path}")
         except Exception as e:
             logger.error(f"Failed to save research result: {e}")
 
