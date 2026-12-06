@@ -1,3 +1,13 @@
+<p align="center">
+  <img src="zero-origin-wordmark.svg" alt="Zero-Origin" width="420">
+</p>
+
+<p align="center">
+  Brian Bender's part of this repository — his look, his Face tab, his code, and his paperwork.
+</p>
+
+---
+
 # Zero Origin — project paperwork
 
 This folder holds the identity, attribution, and license paperwork for

@@ -1,4 +1,25 @@
 <p align="center">
+  <img src="zero%20origin/zero-origin-wordmark.svg" alt="Zero-Origin" width="420">
+</p>
+
+<p align="center">
+  Brian Bender's version of the self-hosted AI workspace — all-blue look, the Face tab, and on his setup powered by his own local Zero Origin model. No cloud AI.
+</p>
+
+<p align="center">
+  <a href="zero%20origin/README.md">My part of this repo</a> ·
+  <a href="zero%20origin/MY-CHANGES.md">What I changed</a> ·
+  <a href="zero%20origin/face/README.md">The Face tab</a> ·
+  <a href="zero%20origin/code/README.md">My code</a>
+</p>
+
+<p align="center">
+  This is Brian Bender's version. The original Odysseus project and its authors are credited in <a href="zero%20origin/NOTICE.md">zero origin/NOTICE</a> — their README follows below.
+</p>
+
+---
+
+<p align="center">
   <img src="docs/odysseus-wordmark.png" alt="Odysseus" width="238">
 </p>
 

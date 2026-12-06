@@ -67,6 +67,13 @@ This is that record. (Newest last; dates are when the change landed.)
   copies stay in their normal places; nothing about how the app runs
   changed. The standalone face prototype's launcher (`app.py`) was
   also added to `zero origin/face/` so that set is complete.
+- **2026-12-06 (later still) — Zero-Origin header on the GitHub front
+  page.** At Brian's direction, the repository's main README now opens
+  with his own header — a blue Zero-Origin wordmark
+  (`zero origin/zero-origin-wordmark.svg`), his tagline, and links to
+  his part of the repo — added above the original Odysseus README,
+  which is kept in full below it with its attribution. The same banner
+  tops this folder's README. Presentation only.
 
 ## Applied in Brian's installed PC copy only (not this repository)
 
