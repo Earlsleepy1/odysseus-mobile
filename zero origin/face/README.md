@@ -8,6 +8,9 @@ orb/HUD (JARVIS-style) that pops up as a tab inside the app.
   (HTML + CSS + JS in one file), blue shades only.
 - `face.js` — the small wiring that opens and closes the Face panel
   inside the app shell.
+- `app.py` — the little launcher from the standalone prototype, which
+  opens the face in its own window on a PC. Not used by the app tab;
+  kept here so the whole prototype is in one place.
 
 ## Where the live copies run
 

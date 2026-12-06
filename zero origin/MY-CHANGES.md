@@ -59,6 +59,14 @@ This is that record. (Newest last; dates are when the change landed.)
   part of the repository. The app's served copies stay in `static/`;
   the two are the same files and should be kept in step. The face is
   app/UI code, not part of his Zero Origin AI model.
+- **2026-12-06 (later still) — All of Brian's code gathered in
+  `zero origin/code/`.** At Brian's direction, copies of every file
+  his changes live in — the Zero-Origin look files and the Face tab
+  wiring, 12 files — are kept together in `zero origin/code/` with a
+  README mapping each copy to the live file the app runs. The live
+  copies stay in their normal places; nothing about how the app runs
+  changed. The standalone face prototype's launcher (`app.py`) was
+  also added to `zero origin/face/` so that set is complete.
 
 ## Applied in Brian's installed PC copy only (not this repository)
 
