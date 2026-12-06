@@ -25,6 +25,3 @@ version over) so they stay in step.
 
 - The face is app/UI code. It is **not** part of Brian's Zero Origin
   AI model, which is a separate project and is not in this repository.
-- The face talks to the Zero Origin model only through the local
-  bridge on Brian's machine (127.0.0.1:8082), the same as the app
-  itself. Nothing about the face sends data to any cloud service.
