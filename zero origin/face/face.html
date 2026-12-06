@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero-Origin — Face Prototype</title>
+<style>
+  :root{
+    --bg:#020814; --bg2:#04122e; --panel:#061a3d;
+    --blue-deep:#0b3d91; --blue:#1e90ff; --blue-ice:#7fd4ff;
+    --text:#cfeaff; --dim:#5f87b8; --line:#123a6e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:radial-gradient(1200px 800px at 50% 38%, var(--bg2), var(--bg));color:var(--text);
+    font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 28px}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:20px;letter-spacing:3px;margin:0;color:var(--blue-ice);font-weight:600}
+  #clock{color:var(--dim);font-size:14px;letter-spacing:2px}
+  .stage{display:flex;justify-content:center;padding:10px 0 2px}
+  canvas{width:min(72vw,430px);height:min(72vw,430px)}
+  .readout{text-align:center;min-height:24px}
+  #stateLabel{font-size:15px;letter-spacing:4px;color:var(--blue)}
+  #stateDesc{color:var(--dim);font-size:13px;margin-top:3px;min-height:18px}
+  .levelbar{height:6px;background:var(--panel);border:1px solid var(--line);border-radius:3px;overflow:hidden;max-width:430px;margin:10px auto 0}
+  #levelFill{height:100%;width:0%;background:linear-gradient(90deg,var(--blue-deep),var(--blue),var(--blue-ice))}
+  .panel{background:rgba(6,26,61,.55);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{background:var(--panel);color:var(--text);border:1px solid var(--blue-deep);border-radius:8px;
+    padding:9px 14px;font-size:14px;cursor:pointer}
+  button:hover{border-color:var(--blue)}
+  button.on{background:var(--blue-deep);color:#eaf7ff;border-color:var(--blue-ice)}
+  input[type=text]{flex:1;min-width:220px;background:#030d20;border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:10px 12px;font-size:14px}
+  #reply{white-space:pre-wrap;line-height:1.5;font-size:15px;min-height:22px}
+  .small{color:var(--dim);font-size:12.5px;line-height:1.55}
+  #telemetry{color:var(--dim);font-size:12.5px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ZERO-ORIGIN</h1>
+    <div id="clock">--:--:--</div>
+  </header>
+
+  <div class="stage"><canvas id="orb" width="860" height="860"></canvas></div>
+
+  <div class="readout">
+    <div id="stateLabel">IDLE</div>
+    <div id="stateDesc">Breathing slow. Waiting.</div>
+    <div class="levelbar"><div id="levelFill"></div></div>
+    <div id="telemetry" style="margin-top:8px"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row" id="stateButtons">
+      <button data-state="idle">Idle</button>
+      <button data-state="listening">Listening</button>
+      <button data-state="thinking">Thinking</button>
+      <button data-state="speaking">Speaking</button>
+      <button data-state="error">Error</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="micBtn">🎙 Enable mic (live orb)</button>
+      <button id="stopMicBtn">Stop mic</button>
+    </div>
+    <p class="small">The mic makes the orb react to your real voice. Deny it and the orb shows the (steel-blue) error state — try it.</p>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <input type="text" id="msg" placeholder="Type a message for Zero-Origin…">
+      <button id="askBtn">Ask Zero-Origin</button>
+      <button id="speakBtn">🔊 Speak the reply</button>
+    </div>
+    <p id="reply" style="margin:12px 0 4px"></p>
+    <p class="small" id="bridgeStatus">Bridge: not checked yet. “Ask” tries your local Zero-Origin bridge at 127.0.0.1:8082 first; if your PC stack isn’t running it answers in demo mode and says so.</p>
+  </div>
+
+  <p class="small" style="margin-top:14px">Working model — Phase 1 face from the JARVIS research. Standalone prototype, not built into Zero-Origin.exe yet. All blue, only blue.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STATES = {
+    idle:      {label:"IDLE",      desc:"Breathing slow. Waiting."},
+    listening: {label:"LISTENING", desc:"Mic is hot — the orb is reacting to sound."},
+    thinking:  {label:"THINKING",  desc:"Rings spin while the model works."},
+    speaking:  {label:"SPEAKING",  desc:"Pulsing with the voice."},
+    error:     {label:"ERROR",     desc:"Something needs attention. (Steel blue — still blue.)"}
+  };
+  var state = "idle";
+  var level = 0, levelSmooth = 0;       // 0..1 audio level driving the core
+  var synthLevel = 0;                    // synthetic envelope while speaking via OS voice
+  var speaking = false;
+
+  var canvas = document.getElementById('orb');
+  var ctx = canvas.getContext('2d');
+  var stateLabel = document.getElementById('stateLabel');
+  var stateDesc  = document.getElementById('stateDesc');
+  var levelFill  = document.getElementById('levelFill');
+
+  function setState(s){
+    state = s;
+    stateLabel.textContent = STATES[s].label;
+    stateDesc.textContent  = STATES[s].desc;
+    var btns = document.querySelectorAll('#stateButtons button');
+    for (var i=0;i<btns.length;i++){
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-state')===s);
+    }
+  }
+  var sb = document.querySelectorAll('#stateButtons button');
+  for (var i=0;i<sb.length;i++){
+    sb[i].addEventListener('click', function(){ setState(this.getAttribute('data-state')); });
+  }
+  setState('idle');
+
+  // ---- clock ----
+  setInterval(function(){
+    var d = new Date();
+    function p(n){ return (n<10?'0':'')+n; }
+    document.getElementById('clock').textContent = p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }, 500);
+
+  // ---- telemetry via pywebview api when running inside app.py ----
+  function pollTelemetry(){
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_telemetry){
+      window.pywebview.api.get_telemetry().then(function(t){
+        if (t && t.ok){
+          document.getElementById('telemetry').textContent =
+            'CPU ' + t.cpu + '%   ·   RAM ' + t.ram + '%   ·   ' + (t.gpu || 'GPU n/a');
+        }
+      }).catch(function(){});
+    }
+  }
+  setInterval(pollTelemetry, 3000);
+
+  // ---- orb drawing ----
+  var t0 = Date.now();
+  function draw(){
+    var now = (Date.now()-t0)/1000;
+    var W = canvas.width, H = canvas.height, cx = W/2, cy = H/2;
+
+    // level source: real analyser if mic live, synthetic envelope if speaking, else gentle idle breathing
+    var target = level;
+    if (speaking){
+      synthLevel = 0.35 + 0.3*Math.abs(Math.sin(now*7.3)) * (0.6+0.4*Math.sin(now*2.1));
+      target = synthLevel;
+    } else if (state==='idle'){
+      target = 0.06 + 0.03*Math.sin(now*1.2);
+    } else if (state==='thinking'){
+      target = 0.12 + 0.05*Math.sin(now*3.0);
+    }
+    levelSmooth += (target - levelSmooth)*0.18;
+
+    ctx.clearRect(0,0,W,H);
+
+    var steel = (state==='error');
+    var coreCol   = steel ? '#5f87b8' : '#1e90ff';
+    var brightCol = steel ? '#7fa3cc' : '#7fd4ff';
+    var deepCol   = '#0b3d91';
+
+    // outer tick ring
+    ctx.save(); ctx.translate(cx,cy);
+    var spin = (state==='thinking') ? now*0.9 : now*0.08;
+    ctx.rotate(spin);
+    ctx.strokeStyle = deepCol; ctx.lineWidth = 3;
+    for (var i=0;i<60;i++){
+      var a = (i/60)*Math.PI*2, r1 = 372, r2 = (i%5===0)? 336 : 356;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*r1, Math.sin(a)*r1);
+      ctx.lineTo(Math.cos(a)*r2, Math.sin(a)*r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // rotating arc rings
+    function ring(radius, width, col, start, len){
+      ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = width;
+      ctx.arc(cx, cy, radius, start, start+len); ctx.stroke();
+    }
+    ring(300, 10, deepCol,   now*0.25,        Math.PI*1.25);
+    ring(300, 10, coreCol,   now*0.25+Math.PI, Math.PI*0.5);
+    ring(258, 6,  coreCol,  -now*0.45,        Math.PI*0.9);
+    ring(258, 6,  brightCol,-now*0.45+Math.PI, Math.PI*0.35);
+
+    // spectrum bars around the core (from real mic data when live, else from level)
+    var bars = 48;
+    for (var j=0;j<bars;j++){
+      var ang = (j/bars)*Math.PI*2;
+      var v = (typeof freqData !== 'undefined' && freqData) ? (freqData[Math.floor(j*1.5)]/255) : levelSmooth*(0.6+0.4*Math.sin(now*4+j));
+      var len2 = 14 + v*80;
+      var rA = 168, rB = rA + len2;
+      ctx.beginPath(); ctx.strokeStyle = coreCol; ctx.lineWidth = 7;
+      ctx.moveTo(cx+Math.cos(ang)*rA, cy+Math.sin(ang)*rA);
+      ctx.lineTo(cx+Math.cos(ang)*rB, cy+Math.sin(ang)*rB);
+      ctx.stroke();
+    }
+
+    // glowing core
+    var coreR = 118 + levelSmooth*46;
+    var grad = ctx.createRadialGradient(cx,cy,8, cx,cy,coreR*1.5);
+    grad.addColorStop(0, brightCol);
+    grad.addColorStop(0.45, coreCol);
+    grad.addColorStop(1, 'rgba(11,61,145,0)');
+    ctx.beginPath(); ctx.fillStyle = grad;
+    ctx.arc(cx, cy, coreR*1.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.fillStyle = brightCol;
+    ctx.arc(cx, cy, 26 + levelSmooth*16, 0, Math.PI*2); ctx.fill();
+
+    levelFill.style.width = Math.round(levelSmooth*100) + '%';
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // ---- mic ----
+  var audioCtx=null, analyser=null, freqData=null, micStream=null, micTimer=null;
+  document.getElementById('micBtn').addEventListener('click', function(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setState('error'); stateDesc.textContent = 'This window has no mic access. Try Chrome/Edge or the app.py window.';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      micStream = stream;
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      var src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      src.connect(analyser);
+      setState('listening');
+      micTimer = setInterval(function(){
+        analyser.getByteFrequencyData(freqData);
+        var sum=0, n=24; // lower part of the spectrum, where speech lives
+        for (var k=0;k<n;k++) sum += freqData[k];
+        level = Math.min(1, (sum/n)/160);
+      }, 50);
+    }).catch(function(){
+      setState('error'); stateDesc.textContent = 'Mic was denied or unavailable — that’s the error state working.';
+    });
+  });
+  document.getElementById('stopMicBtn').addEventListener('click', function(){
+    if (micTimer) clearInterval(micTimer);
+    if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
+    freqData = null; level = 0; setState('idle');
+  });
+
+  // ---- speaking (OS local voices via speechSynthesis) ----
+  function speak(text){
+    if (!('speechSynthesis' in window)){
+      stateDesc.textContent = 'No speech voice in this window — reply shown as text only.';
+      return;
+    }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    var voices = speechSynthesis.getVoices();
+    for (var i=0;i<voices.length;i++){
+      if (/en[-_]GB/i.test(voices[i].lang) && /male|daniel|george|arthur/i.test(voices[i].name)){ u.voice = voices[i]; break; }
+    }
+    if (!u.voice){
+      for (var j=0;j<voices.length;j++){ if (/en[-_]GB/i.test(voices[j].lang)){ u.voice = voices[j]; break; } }
+    }
+    u.rate = 1.0;
+    u.onstart = function(){ speaking = true; setState('speaking'); };
+    u.onend   = function(){ speaking = false; setState('idle'); };
+    u.onerror = function(){ speaking = false; setState('error'); };
+    speechSynthesis.speak(u);
+  }
+  if ('speechSynthesis' in window){ speechSynthesis.getVoices(); }
+
+  // ---- ask Zero-Origin bridge, demo fallback ----
+  var replyEl = document.getElementById('reply');
+  var bridgeEl = document.getElementById('bridgeStatus');
+  document.getElementById('askBtn').addEventListener('click', function(){
+    var msg = document.getElementById('msg').value.trim();
+    if (!msg){ return; }
+    setState('thinking');
+    replyEl.textContent = '';
+    var ctrl = new AbortController();
+    var to = setTimeout(function(){ ctrl.abort(); }, 120000);
+    fetch('http://127.0.0.1:8082/v1/chat/completions', {
+      method:'POST', signal: ctrl.signal,
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'zero-origin', messages:[{role:'user', content:msg}]})
+    }).then(function(r){ return r.json(); }).then(function(data){
+      clearTimeout(to);
+      var text = '';
+      try { text = data.choices[0].message.content; } catch(e){}
+      if (!text){ throw new Error('empty'); }
+      bridgeEl.textContent = 'Bridge: LIVE — that answer came from your Zero-Origin on this PC.';
+      replyEl.textContent = text;
+      speak(text);
+    }).catch(function(){
+      clearTimeout(to);
+      bridgeEl.textContent = 'Bridge: not reachable — demo mode. Start Zero-Origin.exe on the PC and ask again for the real model.';
+      var demo = 'Demo mode: your Zero-Origin stack is not answering at 127.0.0.1:8082 right now. ' +
+                 'The face, states, mic and voice you see here are all real and working — only the brain is offline in this test.';
+      replyEl.textContent = demo;
+      speak(demo);
+    });
+  });
+  document.getElementById('speakBtn').addEventListener('click', function(){
+    if (replyEl.textContent.trim()) speak(replyEl.textContent.trim());
+  });
+  document.getElementById('msg').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ document.getElementById('askBtn').click(); }
+  });
+})();
+</script>
+</body>
+</html>

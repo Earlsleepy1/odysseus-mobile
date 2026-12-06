@@ -53,6 +53,12 @@ This is that record. (Newest last; dates are when the change landed.)
   lets the page call the local Zero-Origin bridge on port 8082. Every
   other page keeps the default deny-framing headers. No existing
   behavior changed.
+- **2026-12-06 (later still) — Face source also kept in this folder.**
+  At Brian's direction, a copy of the Face source (`face.html`,
+  `face.js`, with its own README) lives in `zero origin/face/` — his
+  part of the repository. The app's served copies stay in `static/`;
+  the two are the same files and should be kept in step. The face is
+  app/UI code, not part of his Zero Origin AI model.
 
 ## Applied in Brian's installed PC copy only (not this repository)
 
