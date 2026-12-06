@@ -167,6 +167,7 @@ function initRailHoverLabels() {
     'rail-research': 'Research',
     'rail-email': 'Email',
     'rail-gallery': 'Gallery',
+    'rail-face': 'Face',
     'rail-archive': 'Library',
     'rail-memory': 'Brain',
     'rail-notes': 'Notes',

@@ -37,6 +37,22 @@ This is that record. (Newest last; dates are when the change landed.)
   are untouched — this codebase stays different code from Brian's PC
   install; only the look matches. The sail/boat icon is unchanged
   (Brian's Zero-Origin launcher uses a sail icon too).
+- **2026-12-06 (later) — Face tab added.** Brian's all-blue orb/HUD face
+  (his JARVIS-style prototype) now lives inside the app as a pop-up
+  panel, opened from a new "Face" button in the icon rail and the
+  sidebar tools list — the same pattern as Calendar and Gallery. Added
+  `static/face.html` (the face itself, unchanged) and
+  `static/js/face.js` (open/close wiring; the face runs in an iframe so
+  its code stays separate from the app's, and it loads only when the
+  tab is first opened). The panel is registered with the app's modal
+  manager and has a rail hover label. One supporting server change in
+  `core/middleware.py`: the face page gets the same kind of narrow
+  framing exception the document PDF preview already uses —
+  `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'` for
+  `/static/face.html` only, with a content-security policy that also
+  lets the page call the local Zero-Origin bridge on port 8082. Every
+  other page keeps the default deny-framing headers. No existing
+  behavior changed.
 
 ## Applied in Brian's installed PC copy only (not this repository)
 

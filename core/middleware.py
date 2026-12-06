@@ -73,6 +73,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         is_document_pdf_preview = path.startswith("/api/document/") and path.endswith("/render-pdf")
         # Visual report pages are self-contained HTML — need inline scripts + external images
         is_report = path.startswith("/api/research/report/")
+        # Face tab page — self-contained HTML the app shell frames itself
+        is_face_page = path == "/static/face.html"
 
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -94,6 +96,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "img-src 'self' data: blob: https:; "
                 "connect-src 'self'; "
                 "frame-ancestors 'none'"
+            )
+        elif is_face_page:
+            # Framed only by the app shell (same origin). The page ships
+            # inline script/style (no nonce templating), and its
+            # "Ask Zero-Origin" calls the local bridge on :8082.
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; "
+                "font-src 'self'; "
+                "img-src 'self' data: blob:; "
+                "media-src 'self' blob:; "
+                "connect-src 'self' http://127.0.0.1:8082 http://localhost:8082; "
+                "frame-ancestors 'self'"
             )
         elif is_tool_render:
             # Skip framing headers for tools.
