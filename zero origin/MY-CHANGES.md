@@ -22,10 +22,24 @@ This is that record. (Newest last; dates are when the change landed.)
 - Added this `zero origin/` folder (attribution, copyright, change log,
   license notes).
 
-## Applied in Brian's installed copy, planned for this repository
+## 2026-12-06 — Zero-Origin look applied to this repository
 
-- Display branding changed from "Odysseus" to **Zero Origin**
-  (app name / page titles) in the copy installed on Brian's PC.
+- Display branding changed from "Odysseus" to **Zero-Origin** in the
+  web UI only: page titles, sidebar brand, welcome name, chat input
+  placeholder, the assistant's displayed role name in chat, the login
+  page, settings brand labels, and the web app manifest name.
+- Added a built-in **Zero-Origin theme** (all-blue palette taken from
+  Brian's Zero-Origin Android client: deep blue `#0a2a5e`, darker blue
+  `#061b40`, medium blue `#1565c0`, light blue `#42a5f5`, pale blue
+  `#bbdefb`) and made it the default theme for fresh installs.
+- **No code behavior changed**: internal identifiers, storage keys,
+  function names, routes, and the "Odysseus" character persona preset
+  are untouched — this codebase stays different code from Brian's PC
+  install; only the look matches. The sail/boat icon is unchanged
+  (Brian's Zero-Origin launcher uses a sail icon too).
+
+## Applied in Brian's installed PC copy only (not this repository)
+
 - Local model wiring: Brian's own **Zero Origin** model set as the
   primary model (local endpoint), with a local Qwen model as backup.
   No cloud AI providers are used in his setup.
